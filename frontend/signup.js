@@ -14,23 +14,23 @@ signupForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  const userDetails = { name, email, password };
-  console.log('Signup Payload Ready:', userDetails);
 
-  // Ready for the next task (Backend Integration):
-  // try {
-  //   const response = await axios.post('http://localhost:3000/user/signup', userDetails);
-  //   if (response.status === 201) {
-  //     messageEl.style.color = '#2e7d32';
-  //     messageEl.textContent = 'Signup successful!';
-  //     signupForm.reset();
-  //   }
-  // } catch (err) {
-  //   messageEl.style.color = '#e53935';
-  //   messageEl.textContent = err.response?.data?.message || 'Signup failed.';
-  // }
 
-  messageEl.style.color = '#2e7d32';
-  messageEl.textContent = `Signup data captured for ${name}!`;
-  signupForm.reset();
+  //  (Backend Integration):
+  try {
+    const response = await axios.post('http://localhost:3000/user/signup', {
+      name,
+      email,
+      password,
+    });
+
+    if (response.status === 201) {
+      messageEl.style.color = '#2e7d32';
+      messageEl.textContent = response.data.message || 'Signup successful!';
+      signupForm.reset();
+    }
+  } catch (err) {
+    messageEl.style.color = '#e53935';
+    messageEl.textContent = err.response?.data?.message || 'Signup failed.';
+  }
 });
