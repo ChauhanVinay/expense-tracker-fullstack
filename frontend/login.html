@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day-to-Day Expenses | Login</title>
+    <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+    <div class="app-container">
+    <header class="app-header">
+      <h1>Day-to-Day Expenses</h1>
+      <p>Welcome back! Log in to manage your expenses</p>
+    </header>
+
+    <main class="card">
+      <h2>Login</h2>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="Enter your email" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Enter your password" required />
+        </div>
+
+        <button type="submit" class="btn-primary">Login</button>
+      </form>
+
+      <p id="message" class="status-msg"></p>
+
+      <div class="new-user-section">
+        <p class="switch-auth">New user? <a href="index.html" class="signup-link-btn">Sign Up</a></p>
+      </div>
+    </main>
+  </div>
+    
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>
