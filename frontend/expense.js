@@ -3,11 +3,13 @@ const expenseForm = document.getElementById('expense-form');
 const expenseList = document.getElementById('expense-list');
 const logoutBtn = document.getElementById('logout-btn');
 const welcomeText = document.getElementById('welcome-text');
+const token = localStorage.getItem('token');
 
-// Guard: redirect to login if not logged in
-if (localStorage.getItem('isLoggedIn') !== 'true') {
+if (!token) {
   window.location.href = 'login.html';
 }
+
+const authHeader = { headers: { Authorization: token } };
 
 const userName = localStorage.getItem('userName');
 if (userName) {
@@ -38,7 +40,7 @@ function renderExpense(expense) {
 
   deleteBtn.addEventListener('click', async () => {
     try {
-      await axios.delete(`${API_URL}/delete-expense/${expense.id}`);
+      await axios.delete(`${API_URL}/delete-expense/${expense.id}`, authHeader);
       li.remove();
     } catch (err) {
       console.error('Delete failed:', err);
@@ -54,13 +56,17 @@ function renderExpense(expense) {
 // Fetch old expenses on page load / refresh
 window.addEventListener('DOMContentLoaded', async () => {
   try {
-    const res = await axios.get(`${API_URL}/get-expenses`);
+    const res = await axios.get(`${API_URL}/get-expenses`, authHeader);
     res.data.expenses.forEach((expense) => renderExpense(expense));
   } catch (err) {
     console.error('Error fetching expenses:', err);
+    if (err.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userName');
+      window.location.href = 'login.html';
+    }
   }
 });
-
 // Add new expense
 expenseForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -74,7 +80,7 @@ expenseForm.addEventListener('submit', async (event) => {
       amount,
       description,
       category,
-    });
+    }, authHeader);
 
     renderExpense(res.data.newExpense);
     expenseForm.reset();
@@ -86,7 +92,7 @@ expenseForm.addEventListener('submit', async (event) => {
 
 // Logout
 logoutBtn.addEventListener('click', () => {
-  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('token');
   localStorage.removeItem('userName');
   window.location.href = 'login.html';
 });

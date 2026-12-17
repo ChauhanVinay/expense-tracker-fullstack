@@ -20,12 +20,14 @@ loginForm.addEventListener('submit', async (event) => {
     const response = await axios.post('http://localhost:3000/user/login', loginDetails);
 
     if (response.status === 200) {
-      messageEl.style.color = '#2e7d32';
-      messageEl.textContent = response.data.message || 'User login successful!';
-      localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('userName', response.data.user.name);
-      window.location.href = 'expense.html';
-      
+     messageEl.style.color = '#2e7d32';
+    messageEl.textContent = response.data.message;
+   localStorage.setItem('token', response.data.token);
+   if(response.data.user?.name) {
+    localStorage.setItem('userName', response.data.user.name);
+   }
+   window.location.href = 'expense.html';
+
       // loginForm.reset();
     }
   } catch (err) {
