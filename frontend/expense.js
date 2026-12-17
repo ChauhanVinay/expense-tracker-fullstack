@@ -1,0 +1,92 @@
+const API_URL = 'http://localhost:3000/expense';
+const expenseForm = document.getElementById('expense-form');
+const expenseList = document.getElementById('expense-list');
+const logoutBtn = document.getElementById('logout-btn');
+const welcomeText = document.getElementById('welcome-text');
+
+// Guard: redirect to login if not logged in
+if (localStorage.getItem('isLoggedIn') !== 'true') {
+  window.location.href = 'login.html';
+}
+
+const userName = localStorage.getItem('userName');
+if (userName) {
+  welcomeText.textContent = `Welcome, ${userName}`;
+}
+
+function renderExpense(expense) {
+  const li = document.createElement('li');
+  li.id = `expense-${expense.id}`;
+  li.style.display = 'flex';
+  li.style.justifyContent = 'space-between';
+  li.style.alignItems = 'center';
+  li.style.padding = '10px 0';
+  li.style.borderBottom = '1px solid #eceff1';
+  li.style.fontSize = '0.9rem';
+
+  const info = document.createElement('span');
+  info.textContent = `₹${expense.amount} - ${expense.category} - ${expense.description}`;
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.textContent = 'Delete';
+  deleteBtn.style.backgroundColor = '#e53935';
+  deleteBtn.style.color = '#ffffff';
+  deleteBtn.style.border = 'none';
+  deleteBtn.style.borderRadius = '4px';
+  deleteBtn.style.padding = '5px 10px';
+  deleteBtn.style.cursor = 'pointer';
+
+  deleteBtn.addEventListener('click', async () => {
+    try {
+      await axios.delete(`${API_URL}/delete-expense/${expense.id}`);
+      li.remove();
+    } catch (err) {
+      console.error('Delete failed:', err);
+      alert('Failed to delete expense.');
+    }
+  });
+
+  li.appendChild(info);
+  li.appendChild(deleteBtn);
+  expenseList.appendChild(li);
+}
+
+// Fetch old expenses on page load / refresh
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const res = await axios.get(`${API_URL}/get-expenses`);
+    res.data.expenses.forEach((expense) => renderExpense(expense));
+  } catch (err) {
+    console.error('Error fetching expenses:', err);
+  }
+});
+
+// Add new expense
+expenseForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const amount = document.getElementById('amount').value.trim();
+  const description = document.getElementById('description').value.trim();
+  const category = document.getElementById('category').value;
+
+  try {
+    const res = await axios.post(`${API_URL}/add-expense`, {
+      amount,
+      description,
+      category,
+    });
+
+    renderExpense(res.data.newExpense);
+    expenseForm.reset();
+  } catch (err) {
+    console.error('Error adding expense:', err);
+    alert(err.response?.data?.message || 'Failed to add expense.');
+  }
+});
+
+// Logout
+logoutBtn.addEventListener('click', () => {
+  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('userName');
+  window.location.href = 'login.html';
+});

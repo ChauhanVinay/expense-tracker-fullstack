@@ -22,7 +22,11 @@ loginForm.addEventListener('submit', async (event) => {
     if (response.status === 200) {
       messageEl.style.color = '#2e7d32';
       messageEl.textContent = response.data.message || 'User login successful!';
-      loginForm.reset();
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('userName', response.data.user.name);
+      window.location.href = 'expense.html';
+      
+      // loginForm.reset();
     }
   } catch (err) {
     messageEl.style.color = '#e53935';

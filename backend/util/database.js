@@ -8,6 +8,9 @@ require('dotenv').config();
     {
         dialect: 'mysql',
         host: process.env.DB_HOST,
+        dialectOptions: {
+          allowPublicKeyRetrieval: true,
+        },
     }
   );
 
