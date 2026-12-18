@@ -5,9 +5,11 @@ require('dotenv').config();
 const sequelize = require('./util/database');
 const userRoutes = require('./routes/userRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
+const purchaseRoutes = require('./routes/purchaseRoutes');
 
 const User = require('./models/user');
 const Expense = require('./models/expense');
+const Order = require('./models/order');
 
 const app = express();
 
@@ -16,12 +18,16 @@ app.use(express.json());
 
 app.use('/user', userRoutes);
 app.use('/expense', expenseRoutes);
+app.use('/purchase', purchaseRoutes);
 
 const PORT = process.env.PORT || 3000;
 
 // One User can have many Expenses
 User.hasMany(Expense);
 Expense.belongsTo(User);
+
+User.hasMany(Order);
+Order.belongsTo(User);
 
 sequelize
   .sync({ alter: true })

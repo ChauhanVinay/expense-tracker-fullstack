@@ -96,3 +96,40 @@ logoutBtn.addEventListener('click', () => {
   localStorage.removeItem('userName');
   window.location.href = 'login.html';
 });
+
+
+const cashfree = Cashfree({ mode: 'sandbox' });
+const buyPremiumBtn = document.getElementById('buy-premium-btn');
+
+if (buyPremiumBtn) {
+  buyPremiumBtn.addEventListener('click', async () => {
+    try {
+      const res = await axios.get('http://localhost:3000/purchase/premiummembership', authHeader);
+      const { orderId, paymentSessionId } = res.data;
+
+      const checkoutOptions = {
+        paymentSessionId,
+        redirectTarget: '_modal',
+      };
+
+      const result = await cashfree.checkout(checkoutOptions);
+
+      // Verify payment status with backend (marks SUCCESSFUL or FAILED)
+      const verifyRes = await axios.post(
+        'http://localhost:3000/purchase/updatetransactionstatus',
+        { orderId },
+        authHeader
+      );
+
+      if (verifyRes.data.success) {
+        alert('Transaction successful! You are now a Premium User.');
+        buyPremiumBtn.style.display = 'none';
+      } else {
+        alert('TRANSACTION FAILED');
+      }
+    } catch (err) {
+      console.error('Payment Error:', err);
+      alert('TRANSACTION FAILED');
+    }
+  });
+}
