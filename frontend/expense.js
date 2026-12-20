@@ -70,7 +70,7 @@ function showPremiumUserUI() {
           const li = document.createElement('li');
           li.style.padding = '6px 0';
           li.style.borderBottom = '1px solid #eceff1';
-          li.textContent = `Name - ${userDetails.name} | Total Expense - ₹${userDetails.total_cost}`;
+          li.textContent = `Name - ${userDetails.name} | Total Expense - ₹${userDetails.totalExpense || 0}`;
           leaderboardList.appendChild(li);
         });
       } catch (err) {
