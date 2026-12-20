@@ -6,6 +6,8 @@ const sequelize = require('./util/database');
 const userRoutes = require('./routes/userRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
 const purchaseRoutes = require('./routes/purchaseRoutes');
+const premiumRoutes = require('./routes/premiumRoutes');
+
 
 const User = require('./models/user');
 const Expense = require('./models/expense');
@@ -19,6 +21,7 @@ app.use(express.json());
 app.use('/user', userRoutes);
 app.use('/expense', expenseRoutes);
 app.use('/purchase', purchaseRoutes);
+app.use('/premium', premiumRoutes);
 
 const PORT = process.env.PORT || 3000;
 

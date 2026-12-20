@@ -1,6 +1,11 @@
 const { Cashfree, CFEnvironment } = require('cashfree-pg');
 const Order = require('../models/order');
 const User = require('../models/user');
+const jwt = require('jsonwebtoken');
+
+function generateAccessToken(id, name, isPremiumUser) {
+  return jwt.sign({ UserId: id, name, isPremiumUser }, process.env.JWT_SECRET);
+}
 
 const cashfree = new Cashfree(
   CFEnvironment.SANDBOX,
@@ -69,6 +74,7 @@ exports.updateTransactionStatus = async (req, res) => {
       return res.status(200).json({
         success: true,
         message: 'Transaction successful',
+ token: generateAccessToken(req.user.id, req.user.name, true),
       });
     } else {
       // update status from PENDING to FAILED

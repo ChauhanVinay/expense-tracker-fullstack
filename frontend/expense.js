@@ -16,6 +16,74 @@ if (userName) {
   welcomeText.textContent = `Welcome, ${userName}`;
 }
 
+// Parse JWT helper
+function parseJwt(token) {
+  const base64Url = token.split('.')[1];
+  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const jsonPayload = decodeURIComponent(
+    atob(base64)
+      .split('')
+      .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+      .join('')
+  );
+  return JSON.parse(jsonPayload);
+}
+
+// Show Premium UI + Leaderboard
+function showPremiumUserUI() {
+  const buyPremiumBtn = document.getElementById('buy-premium-btn');
+  const premiumMsg = document.getElementById('premium-message');
+  const leaderboardContainer = document.getElementById('leaderboard-container');
+
+  if (buyPremiumBtn) {
+    buyPremiumBtn.style.display = 'none';
+  }
+
+  if (premiumMsg) {
+    premiumMsg.textContent = 'You are a premium user now';
+  }
+
+  // Avoid adding duplicate buttons on refresh/re-call
+  if (leaderboardContainer && !document.getElementById('show-leaderboard-btn')) {
+    const leaderboardBtn = document.createElement('button');
+    leaderboardBtn.id = 'show-leaderboard-btn';
+    leaderboardBtn.textContent = 'Show Leaderboard';
+    leaderboardBtn.className = 'btn-primary';
+    leaderboardBtn.style.backgroundColor = '#26a69a';
+    leaderboardBtn.style.marginTop = '10px';
+
+    const leaderboardList = document.createElement('ul');
+    leaderboardList.id = 'leaderboard-list';
+    leaderboardList.style.listStyle = 'none';
+    leaderboardList.style.padding = '0';
+    leaderboardList.style.marginTop = '10px';
+
+    leaderboardBtn.addEventListener('click', async () => {
+      try {
+        const currentToken = localStorage.getItem('token');
+        const res = await axios.get('http://localhost:3000/premium/showleaderboard', {
+          headers: { Authorization: currentToken },
+        });
+
+        leaderboardList.innerHTML = '<h3>Leaderboard</h3>';
+        res.data.forEach((userDetails) => {
+          const li = document.createElement('li');
+          li.style.padding = '6px 0';
+          li.style.borderBottom = '1px solid #eceff1';
+          li.textContent = `Name - ${userDetails.name} | Total Expense - ₹${userDetails.total_cost}`;
+          leaderboardList.appendChild(li);
+        });
+      } catch (err) {
+        console.error('Failed to load leaderboard:', err);
+        alert(err.response?.data?.message || 'Failed to load leaderboard');
+      }
+    });
+
+    leaderboardContainer.appendChild(leaderboardBtn);
+    leaderboardContainer.appendChild(leaderboardList);
+  }
+}
+
 function renderExpense(expense) {
   const li = document.createElement('li');
   li.id = `expense-${expense.id}`;
@@ -53,9 +121,14 @@ function renderExpense(expense) {
   expenseList.appendChild(li);
 }
 
-// Fetch old expenses on page load / refresh
+// Fetch old expenses & check premium status on page load / refresh
 window.addEventListener('DOMContentLoaded', async () => {
   try {
+    const decodedToken = parseJwt(token);
+    if (decodedToken.isPremiumUser) {
+      showPremiumUserUI();
+    }
+
     const res = await axios.get(`${API_URL}/get-expenses`, authHeader);
     res.data.expenses.forEach((expense) => renderExpense(expense));
   } catch (err) {
@@ -67,6 +140,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
 });
+
 // Add new expense
 expenseForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -76,11 +150,15 @@ expenseForm.addEventListener('submit', async (event) => {
   const category = document.getElementById('category').value;
 
   try {
-    const res = await axios.post(`${API_URL}/add-expense`, {
-      amount,
-      description,
-      category,
-    }, authHeader);
+    const res = await axios.post(
+      `${API_URL}/add-expense`,
+      {
+        amount,
+        description,
+        category,
+      },
+      authHeader
+    );
 
     renderExpense(res.data.newExpense);
     expenseForm.reset();
@@ -97,7 +175,7 @@ logoutBtn.addEventListener('click', () => {
   window.location.href = 'login.html';
 });
 
-
+// Cashfree Premium Membership
 const cashfree = Cashfree({ mode: 'sandbox' });
 const buyPremiumBtn = document.getElementById('buy-premium-btn');
 
@@ -112,7 +190,7 @@ if (buyPremiumBtn) {
         redirectTarget: '_modal',
       };
 
-      const result = await cashfree.checkout(checkoutOptions);
+      await cashfree.checkout(checkoutOptions);
 
       // Verify payment status with backend (marks SUCCESSFUL or FAILED)
       const verifyRes = await axios.post(
@@ -123,7 +201,8 @@ if (buyPremiumBtn) {
 
       if (verifyRes.data.success) {
         alert('Transaction successful! You are now a Premium User.');
-        buyPremiumBtn.style.display = 'none';
+        localStorage.setItem('token', verifyRes.data.token);
+        showPremiumUserUI();
       } else {
         alert('TRANSACTION FAILED');
       }
