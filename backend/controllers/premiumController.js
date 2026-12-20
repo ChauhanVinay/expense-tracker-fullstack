@@ -23,6 +23,8 @@ exports.getUserLeaderboard = async (req, res) => {
       ],
       group: ['User.id'],
       order: [[sequelize.literal('total_cost'), 'DESC']],
+      raw: true,
+      subQuery: false,
     });
 
     return res.status(200).json(leaderboard);
