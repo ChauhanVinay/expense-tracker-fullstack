@@ -1,15 +1,24 @@
 const API_URL = 'http://localhost:3000/expense';
+const AI_API_URL = 'http://localhost:3000/ai';
 const expenseForm = document.getElementById('expense-form');
 const expenseList = document.getElementById('expense-list');
 const logoutBtn = document.getElementById('logout-btn');
 const welcomeText = document.getElementById('welcome-text');
+const descriptionInput = document.getElementById('description');
+const categorySelect = document.getElementById('category');
+const aiSuggestBtn = document.getElementById('ai-suggest-btn');
+const aiStatus = document.getElementById('ai-status');
+const aiInsightsBtn = document.getElementById('ai-insights-btn');
+const aiInsightsText = document.getElementById('ai-insights-text');
 const token = localStorage.getItem('token');
 
 if (!token) {
   window.location.href = 'login.html';
 }
 
-const authHeader = { headers: { Authorization: token } };
+function getAuthHeader() {
+  return { headers: { Authorization: localStorage.getItem('token') } };
+}
 
 const userName = localStorage.getItem('userName');
 if (userName) {
@@ -17,8 +26,8 @@ if (userName) {
 }
 
 // Parse JWT helper
-function parseJwt(token) {
-  const base64Url = token.split('.')[1];
+function parseJwt(tokenStr) {
+  const base64Url = tokenStr.split('.')[1];
   const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
   const jsonPayload = decodeURIComponent(
     atob(base64)
@@ -60,10 +69,10 @@ function showPremiumUserUI() {
 
     leaderboardBtn.addEventListener('click', async () => {
       try {
-        const currentToken = localStorage.getItem('token');
-        const res = await axios.get('http://localhost:3000/premium/showleaderboard', {
-          headers: { Authorization: currentToken },
-        });
+        const res = await axios.get(
+          'http://localhost:3000/premium/showleaderboard',
+          getAuthHeader()
+        );
 
         leaderboardList.innerHTML = '<h3>Leaderboard</h3>';
         res.data.forEach((userDetails) => {
@@ -108,7 +117,7 @@ function renderExpense(expense) {
 
   deleteBtn.addEventListener('click', async () => {
     try {
-      await axios.delete(`${API_URL}/delete-expense/${expense.id}`, authHeader);
+      await axios.delete(`${API_URL}/delete-expense/${expense.id}`, getAuthHeader());
       li.remove();
     } catch (err) {
       console.error('Delete failed:', err);
@@ -129,7 +138,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       showPremiumUserUI();
     }
 
-    const res = await axios.get(`${API_URL}/get-expenses`, authHeader);
+    const res = await axios.get(`${API_URL}/get-expenses`, getAuthHeader());
     res.data.expenses.forEach((expense) => renderExpense(expense));
   } catch (err) {
     console.error('Error fetching expenses:', err);
@@ -146,8 +155,8 @@ expenseForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
   const amount = document.getElementById('amount').value.trim();
-  const description = document.getElementById('description').value.trim();
-  const category = document.getElementById('category').value;
+  const description = descriptionInput.value.trim();
+  const category = categorySelect.value;
 
   try {
     const res = await axios.post(
@@ -157,11 +166,14 @@ expenseForm.addEventListener('submit', async (event) => {
         description,
         category,
       },
-      authHeader
+      getAuthHeader()
     );
 
     renderExpense(res.data.newExpense);
     expenseForm.reset();
+    if (aiStatus) {
+      aiStatus.textContent = '';
+    }
   } catch (err) {
     console.error('Error adding expense:', err);
     alert(err.response?.data?.message || 'Failed to add expense.');
@@ -182,7 +194,10 @@ const buyPremiumBtn = document.getElementById('buy-premium-btn');
 if (buyPremiumBtn) {
   buyPremiumBtn.addEventListener('click', async () => {
     try {
-      const res = await axios.get('http://localhost:3000/purchase/premiummembership', authHeader);
+      const res = await axios.get(
+        'http://localhost:3000/purchase/premiummembership',
+        getAuthHeader()
+      );
       const { orderId, paymentSessionId } = res.data;
 
       const checkoutOptions = {
@@ -196,7 +211,7 @@ if (buyPremiumBtn) {
       const verifyRes = await axios.post(
         'http://localhost:3000/purchase/updatetransactionstatus',
         { orderId },
-        authHeader
+        getAuthHeader()
       );
 
       if (verifyRes.data.success) {
@@ -209,6 +224,49 @@ if (buyPremiumBtn) {
     } catch (err) {
       console.error('Payment Error:', err);
       alert('TRANSACTION FAILED');
+    }
+  });
+}
+
+// AI Auto-Categorization
+async function autoSuggestCategory() {
+  const description = descriptionInput.value.trim();
+  if (!description) return;
+
+  aiStatus.textContent = 'AI is choosing a category...';
+  try {
+    const res = await axios.post(
+      `${AI_API_URL}/suggest-category`,
+      { description },
+      getAuthHeader()
+    );
+    categorySelect.value = res.data.category;
+    aiStatus.textContent = `AI suggested: ${res.data.category}`;
+  } catch (err) {
+    console.error('AI suggest error:', err);
+    aiStatus.textContent = 'Could not auto-suggest category.';
+  }
+}
+
+if (aiSuggestBtn) {
+  aiSuggestBtn.addEventListener('click', autoSuggestCategory);
+}
+
+// Automatically suggest category when user leaves the description input
+if (descriptionInput) {
+  descriptionInput.addEventListener('blur', autoSuggestCategory);
+}
+
+// Bonus AI feature: Spending Insights
+if (aiInsightsBtn) {
+  aiInsightsBtn.addEventListener('click', async () => {
+    aiInsightsText.textContent = 'Analyzing your expenses...';
+    try {
+      const res = await axios.get(`${AI_API_URL}/insights`, getAuthHeader());
+      aiInsightsText.textContent = res.data.insight;
+    } catch (err) {
+      console.error('AI insights error:', err);
+      aiInsightsText.textContent = 'Failed to load AI insights.';
     }
   });
 }

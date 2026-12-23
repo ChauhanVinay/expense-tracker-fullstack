@@ -11,14 +11,13 @@
     <p id="premium-message" style="color: #f9a825; font-weight: bold; margin-top: 6px;"></p>
     <header class="app-header">
       <div>
-      <h1>Day-to-Day Expenses</h1>
-      <p id="welcome-text">Track your daily income & spending</p>
+        <h1>Day-to-Day Expenses</h1>
+        <p id="welcome-text">Track your daily income & spending</p>
       </div>
 
-  <button id="buy-premium-btn" style="background: #ffca28; color: #263238; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
-    Buy Premium Membership
-  </button>
-
+      <button id="buy-premium-btn" style="background: #ffca28; color: #263238; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+        Buy Premium Membership
+      </button>
     </header>
 
     <main class="card">
@@ -36,14 +35,20 @@
 
         <div class="form-group">
           <label for="category">Category</label>
-          <select id="category" name="category" required>
-            <option value="Food">Food</option>
-            <option value="Petrol">Petrol</option>
-            <option value="Salary">Salary</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Bills">Bills</option>
-            <option value="Other">Other</option>
-          </select>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <select id="category" name="category" style="flex: 1;" required>
+              <option value="Food">Food</option>
+              <option value="Petrol">Petrol</option>
+              <option value="Salary">Salary</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Bills">Bills</option>
+              <option value="Other">Other</option>
+            </select>
+            <button type="button" id="ai-suggest-btn" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #cfd8dc; background: #e0f2f1; color: #00695c; font-weight: 600; cursor: pointer; white-space: nowrap;">
+              ✨ AI Suggest
+            </button>
+          </div>
+          <small id="ai-status" style="color: #00796b; display: block; margin-top: 4px;"></small>
         </div>
 
         <button type="submit" class="btn-primary">Add Expense</button>
@@ -54,6 +59,13 @@
       <h2>Expenses</h2>
       <ul id="expense-list" style="list-style: none; padding: 0;"></ul>
       <div id="leaderboard-container" style="margin-top: 20px;"></div>
+
+      <div id="ai-insights-container" style="margin-top: 20px;">
+        <button type="button" id="ai-insights-btn" class="btn-primary" style="background-color: #5e35b1;">
+          🧠 Get AI Spending Insights
+        </button>
+        <p id="ai-insights-text" style="margin-top: 10px; white-space: pre-line; font-size: 0.9rem;"></p>
+      </div>
 
       <button id="logout-btn" class="btn-primary" style="background-color: #607d8b; margin-top: 16px;">
         Logout

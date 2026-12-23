@@ -7,6 +7,7 @@ const userRoutes = require('./routes/userRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
 const purchaseRoutes = require('./routes/purchaseRoutes');
 const premiumRoutes = require('./routes/premiumRoutes');
+const aiRoutes = require('./routes/aiRoutes');
 
 
 const User = require('./models/user');
@@ -22,6 +23,7 @@ app.use('/user', userRoutes);
 app.use('/expense', expenseRoutes);
 app.use('/purchase', purchaseRoutes);
 app.use('/premium', premiumRoutes);
+app.use('/ai', aiRoutes);
 
 const PORT = process.env.PORT || 3000;
 
