@@ -1,5 +1,8 @@
 const loginForm = document.getElementById('login-form');
 const messageEl = document.getElementById('message');
+const forgotPasswordBtn = document.getElementById('forgot-password-btn');
+const forgotPasswordForm = document.getElementById('forgot-password-form');
+const forgotPasswordMsg = document.getElementById('forgot-password-msg');
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -36,3 +39,31 @@ loginForm.addEventListener('submit', async (event) => {
       err.response?.data?.message || 'Login failed. Please check your credentials.';
   }
 });
+
+if (forgotPasswordBtn && forgotPasswordForm) {
+  forgotPasswordBtn.addEventListener('click', () => {
+    const isHidden = forgotPasswordForm.style.display === 'none';
+    forgotPasswordForm.style.display = isHidden ? 'block' : 'none';
+    if (forgotPasswordMsg) forgotPasswordMsg.textContent = '';
+  });
+
+  forgotPasswordForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = document.getElementById('forgot-email').value.trim();
+    forgotPasswordMsg.textContent = 'Sending email...';
+
+    try {
+      const res = await axios.post('http://localhost:3000/password/forgotpassword', {
+        email,
+      });
+      forgotPasswordMsg.style.color = '#00796b';
+      forgotPasswordMsg.textContent = res.data.message || 'Email sent!';
+      forgotPasswordForm.reset();
+    } catch (err) {
+      console.error('Forgot password error:', err);
+      forgotPasswordMsg.style.color = '#e53935';
+      forgotPasswordMsg.textContent =
+        err.response?.data?.message || 'Failed to send reset email.';
+    }
+  });
+}

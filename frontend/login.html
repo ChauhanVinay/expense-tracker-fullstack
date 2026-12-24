@@ -30,6 +30,25 @@
         <button type="submit" class="btn-primary">Login</button>
       </form>
 
+      <div style="text-align: center; margin-top: 12px;">
+  <button
+    type="button"
+    id="forgot-password-btn"
+    style="background: none; border: none; color: #00796b; font-weight: 600; cursor: pointer; text-decoration: underline;"
+  >
+    Forgot Password?
+  </button>
+</div>
+
+<form id="forgot-password-form" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #eceff1;">
+  <div class="form-group">
+    <label for="forgot-email">Enter your registered Email</label>
+    <input type="email" id="forgot-email" name="email" placeholder="e.g. you@example.com" required />
+  </div>
+  <button type="submit" class="btn-primary">Send Reset Email</button>
+  <p id="forgot-password-msg" style="margin-top: 8px; font-size: 0.9rem; color: #00796b;"></p>
+</form>
+
       <p id="message" class="status-msg"></p>
 
       <div class="new-user-section">
