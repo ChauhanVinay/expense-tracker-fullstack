@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense & Income Report | Day-to-Day Expenses</title>
+  <link rel="stylesheet" href="report.css" />
+</head>
+<body>
+  <div class="report-container">
+    <header class="report-header">
+      <div>
+        <h1>Financial Report</h1>
+        <p class="subtitle">Daily, Weekly & Monthly Income vs. Expense Overview</p>
+      </div>
+      <div class="header-actions">
+        <a href="expense.html" class="btn btn-secondary">← Back to Dashboard</a>
+        <button type="button" id="download-btn" class="btn btn-download" disabled>
+          ⬇️ Download Report
+        </button>
+      </div>
+    </header>
+
+    <p id="premium-notice" class="premium-notice" style="display: none;">
+      🔒 Download is available for Premium Users only. Upgrade on your dashboard to unlock.
+    </p>
+
+    <!-- View Switcher: Daily / Weekly / Monthly -->
+    <div class="filter-bar">
+      <button type="button" class="filter-btn active" data-view="daily">Daily</button>
+      <button type="button" class="filter-btn" data-view="weekly">Weekly</button>
+      <button type="button" class="filter-btn" data-view="monthly">Monthly</button>
+    </div>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid">
+      <div class="summary-card income">
+        <span class="label">Total Income</span>
+        <strong id="total-income">₹0</strong>
+      </div>
+      <div class="summary-card expense">
+        <span class="label">Total Expense</span>
+        <strong id="total-expense">₹0</strong>
+      </div>
+      <div class="summary-card savings">
+        <span class="label">Net Savings</span>
+        <strong id="total-savings">₹0</strong>
+      </div>
+    </section>
+
+    <!-- Report Table -->
+    <section class="table-card">
+      <h2 id="table-title">Daily Transactions</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Period</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Income (₹)</th>
+              <th>Expense (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3"><strong>Totals</strong></td>
+              <td id="foot-income" class="income-text"><strong>₹0</strong></td>
+              <td id="foot-expense" class="expense-text"><strong>₹0</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="report.js"></script>
+</body>
+</html>

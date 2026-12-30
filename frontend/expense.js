@@ -52,6 +52,17 @@ function showPremiumUserUI() {
     premiumMsg.textContent = 'You are a premium user now';
   }
 
+  const downloadBtn = document.getElementById('download-report-btn');
+if (downloadBtn) {
+  downloadBtn.disabled = false;
+  downloadBtn.style.backgroundColor = '#2e7d32';
+  downloadBtn.style.opacity = '1';
+  downloadBtn.style.cursor = 'pointer';
+  downloadBtn.onclick = () => {
+    alert('Download feature will be connected to the backend in the next task!');
+  };
+}
+
   // Avoid adding duplicate buttons on refresh/re-call
   if (leaderboardContainer && !document.getElementById('show-leaderboard-btn')) {
     const leaderboardBtn = document.createElement('button');
