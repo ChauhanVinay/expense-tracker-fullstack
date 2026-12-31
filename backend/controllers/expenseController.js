@@ -35,10 +35,32 @@ exports.addExpense = async (req, res) => {
 
 exports.getExpenses = async (req, res) => {
   try {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+ const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
+   
+ const totalItems = await Expense.count({
+  where: { UserId: req.user.id },
+ });
+
     const expenses = await Expense.findAll({
       where: { UserId: req.user.id },
+      offset: (page - 1) * limit,
+      limit,
+      order: [['createdAt', 'DESC']],
     });
-    return res.status(200).json({ expenses });
+
+const lastPage = Math.max(1, Math.ceil(totalItems / limit));
+
+    return res.status(200).json({ 
+      expenses,
+      currentPage: page,
+      hasNextPage: limit * page < totalItems,
+      nextPage: page + 1,
+      hasPreviousPage: page > 1,
+      previousPage: page - 1,
+      lastPage,
+      totalItems,
+     });
   } catch (error) {
     console.error('Get Expenses Error:', error);
     return res.status(500).json({ message: 'Internal server error' });

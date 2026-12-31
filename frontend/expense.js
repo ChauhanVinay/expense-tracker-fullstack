@@ -2,6 +2,7 @@ const API_URL = 'http://localhost:3000/expense';
 const AI_API_URL = 'http://localhost:3000/ai';
 const expenseForm = document.getElementById('expense-form');
 const expenseList = document.getElementById('expense-list');
+const paginationContainer = document.getElementById('pagination-container');
 const logoutBtn = document.getElementById('logout-btn');
 const welcomeText = document.getElementById('welcome-text');
 const descriptionInput = document.getElementById('description');
@@ -11,6 +12,9 @@ const aiStatus = document.getElementById('ai-status');
 const aiInsightsBtn = document.getElementById('ai-insights-btn');
 const aiInsightsText = document.getElementById('ai-insights-text');
 const token = localStorage.getItem('token');
+
+const ITEMS_PER_PAGE = 10;
+let currentPage = 1;
 
 if (!token) {
   window.location.href = 'login.html';
@@ -23,6 +27,77 @@ function getAuthHeader() {
 const userName = localStorage.getItem('userName');
 if (userName) {
   welcomeText.textContent = `Welcome, ${userName}`;
+}
+
+function renderPagination({
+  currentPage: page,
+  hasNextPage,
+  nextPage,
+  hasPreviousPage,
+  previousPage,
+  lastPage,
+  totalItems,
+}) {
+  if (!paginationContainer) return;
+  paginationContainer.innerHTML = '';
+
+  if (totalItems === 0) return;
+
+  const makeBtn = (label, targetPage, isActive = false) => {
+    const btn = document.createElement('button');
+    btn.textContent = label;
+    btn.style.padding = '6px 12px';
+    btn.style.borderRadius = '4px';
+    btn.style.border = '1px solid #cfd8dc';
+    btn.style.cursor = 'pointer';
+    btn.style.fontWeight = isActive ? '700' : '500';
+    btn.style.backgroundColor = isActive ? '#00796b' : '#ffffff';
+    btn.style.color = isActive ? '#ffffff' : '#263238';
+    btn.addEventListener('click', () => loadExpenses(targetPage));
+    return btn;
+  };
+
+  if (hasPreviousPage) {
+    paginationContainer.appendChild(makeBtn('← Prev', previousPage));
+  }
+
+  paginationContainer.appendChild(makeBtn(`${page}`, page, true));
+
+  if (hasNextPage) {
+    paginationContainer.appendChild(makeBtn('Next →', nextPage));
+  }
+
+  if (lastPage > 1 && page !== lastPage) {
+    paginationContainer.appendChild(makeBtn(`Last (${lastPage})`, lastPage));
+  }
+
+  const info = document.createElement('span');
+  info.style.fontSize = '0.85rem';
+  info.style.color = '#607d8b';
+  info.style.marginLeft = '6px';
+  info.textContent = `Page ${page} of ${lastPage} (${totalItems} total)`;
+  paginationContainer.appendChild(info);
+}
+
+async function loadExpenses(page = 1) {
+  try {
+    currentPage = page;
+    const res = await axios.get(
+      `${API_URL}/get-expenses?page=${page}&limit=${ITEMS_PER_PAGE}`,
+      getAuthHeader()
+    );
+
+    expenseList.innerHTML = '';
+    res.data.expenses.forEach((expense) => renderExpense(expense));
+    renderPagination(res.data);
+  } catch (err) {
+    console.error('Error fetching expenses:', err);
+    if (err.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userName');
+      window.location.href = 'login.html';
+    }
+  }
 }
 
 // Parse JWT helper
@@ -53,15 +128,15 @@ function showPremiumUserUI() {
   }
 
   const downloadBtn = document.getElementById('download-report-btn');
-if (downloadBtn) {
-  downloadBtn.disabled = false;
-  downloadBtn.style.backgroundColor = '#2e7d32';
-  downloadBtn.style.opacity = '1';
-  downloadBtn.style.cursor = 'pointer';
-  downloadBtn.onclick = () => {
-    alert('Download feature will be connected to the backend in the next task!');
-  };
-}
+  if (downloadBtn) {
+    downloadBtn.disabled = false;
+    downloadBtn.style.backgroundColor = '#2e7d32';
+    downloadBtn.style.opacity = '1';
+    downloadBtn.style.cursor = 'pointer';
+    downloadBtn.onclick = () => {
+      alert('Download feature will be connected to the backend in the next task!');
+    };
+  }
 
   // Avoid adding duplicate buttons on refresh/re-call
   if (leaderboardContainer && !document.getElementById('show-leaderboard-btn')) {
@@ -129,7 +204,7 @@ function renderExpense(expense) {
   deleteBtn.addEventListener('click', async () => {
     try {
       await axios.delete(`${API_URL}/delete-expense/${expense.id}`, getAuthHeader());
-      li.remove();
+      await loadExpenses(currentPage);
     } catch (err) {
       console.error('Delete failed:', err);
       alert('Failed to delete expense.');
@@ -143,22 +218,11 @@ function renderExpense(expense) {
 
 // Fetch old expenses & check premium status on page load / refresh
 window.addEventListener('DOMContentLoaded', async () => {
-  try {
-    const decodedToken = parseJwt(token);
-    if (decodedToken.isPremiumUser) {
-      showPremiumUserUI();
-    }
-
-    const res = await axios.get(`${API_URL}/get-expenses`, getAuthHeader());
-    res.data.expenses.forEach((expense) => renderExpense(expense));
-  } catch (err) {
-    console.error('Error fetching expenses:', err);
-    if (err.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userName');
-      window.location.href = 'login.html';
-    }
+  const decodedToken = parseJwt(token);
+  if (decodedToken.isPremiumUser) {
+    showPremiumUserUI();
   }
+  await loadExpenses(1);
 });
 
 // Add new expense
@@ -170,7 +234,7 @@ expenseForm.addEventListener('submit', async (event) => {
   const category = categorySelect.value;
 
   try {
-    const res = await axios.post(
+    await axios.post(
       `${API_URL}/add-expense`,
       {
         amount,
@@ -180,7 +244,7 @@ expenseForm.addEventListener('submit', async (event) => {
       getAuthHeader()
     );
 
-    renderExpense(res.data.newExpense);
+    await loadExpenses(1);
     expenseForm.reset();
     if (aiStatus) {
       aiStatus.textContent = '';
@@ -218,7 +282,6 @@ if (buyPremiumBtn) {
 
       await cashfree.checkout(checkoutOptions);
 
-      // Verify payment status with backend (marks SUCCESSFUL or FAILED)
       const verifyRes = await axios.post(
         'http://localhost:3000/purchase/updatetransactionstatus',
         { orderId },
@@ -263,7 +326,6 @@ if (aiSuggestBtn) {
   aiSuggestBtn.addEventListener('click', autoSuggestCategory);
 }
 
-// Automatically suggest category when user leaves the description input
 if (descriptionInput) {
   descriptionInput.addEventListener('blur', autoSuggestCategory);
 }
