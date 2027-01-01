@@ -244,7 +244,7 @@ function renderExpense(expense) {
   li.style.fontSize = '0.9rem';
 
   const info = document.createElement('span');
-  info.textContent = `₹${expense.amount} - ${expense.category} - ${expense.description}`;
+ info.textContent = `₹${expense.amount} - ${expense.category} - ${expense.description}${expense.note ? ` (Note: ${expense.note})` : ''}`;
 
   const deleteBtn = document.createElement('button');
   deleteBtn.textContent = 'Delete';
@@ -286,7 +286,7 @@ expenseForm.addEventListener('submit', async (event) => {
   const amount = document.getElementById('amount').value.trim();
   const description = descriptionInput.value.trim();
   const category = categorySelect.value;
-
+  const note = document.getElementById('note').value.trim();
   try {
     await axios.post(
       `${API_URL}/add-expense`,
@@ -294,6 +294,7 @@ expenseForm.addEventListener('submit', async (event) => {
         amount,
         description,
         category,
+        note,
       },
       getAuthHeader()
     );

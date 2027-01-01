@@ -4,7 +4,7 @@ const sequelize = require('../util/database');
 exports.addExpense = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { amount, description, category } = req.body;
+    const { amount, description, category, note } = req.body;
 
     if (!amount || !description || !category) {
       await t.rollback();
@@ -16,6 +16,7 @@ exports.addExpense = async (req, res) => {
         amount,
         description,
         category,
+        note: note || null,
         UserId: req.user.id,
       },
       { transaction: t }
