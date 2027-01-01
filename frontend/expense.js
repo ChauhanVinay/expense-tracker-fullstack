@@ -3,6 +3,7 @@ const AI_API_URL = 'http://localhost:3000/ai';
 const expenseForm = document.getElementById('expense-form');
 const expenseList = document.getElementById('expense-list');
 const paginationContainer = document.getElementById('pagination-container');
+const itemsPerPageSelect = document.getElementById('items-per-page');
 const logoutBtn = document.getElementById('logout-btn');
 const welcomeText = document.getElementById('welcome-text');
 const descriptionInput = document.getElementById('description');
@@ -13,7 +14,8 @@ const aiInsightsBtn = document.getElementById('ai-insights-btn');
 const aiInsightsText = document.getElementById('ai-insights-text');
 const token = localStorage.getItem('token');
 
-const ITEMS_PER_PAGE = 10;
+// Dynamic pagination state persisted in localStorage
+let itemsPerPage = parseInt(localStorage.getItem('expensesPerPage'), 10) || 10;
 let currentPage = 1;
 
 if (!token) {
@@ -27,6 +29,16 @@ function getAuthHeader() {
 const userName = localStorage.getItem('userName');
 if (userName) {
   welcomeText.textContent = `Welcome, ${userName}`;
+}
+
+// Sync dropdown with saved preference & listen for changes
+if (itemsPerPageSelect) {
+  itemsPerPageSelect.value = String(itemsPerPage);
+  itemsPerPageSelect.addEventListener('change', async () => {
+    itemsPerPage = parseInt(itemsPerPageSelect.value, 10) || 10;
+    localStorage.setItem('expensesPerPage', String(itemsPerPage));
+    await loadExpenses(1);
+  });
 }
 
 function renderPagination({
@@ -81,11 +93,20 @@ function renderPagination({
 
 async function loadExpenses(page = 1) {
   try {
-    currentPage = page;
+    currentPage = Math.max(1, page);
     const res = await axios.get(
-      `${API_URL}/get-expenses?page=${page}&limit=${ITEMS_PER_PAGE}`,
+      `${API_URL}/get-expenses?page=${currentPage}&limit=${itemsPerPage}`,
       getAuthHeader()
     );
+
+    // Edge case: if user deleted the last item on the current page, step back to the new last page
+    if (
+      res.data.expenses.length === 0 &&
+      res.data.totalItems > 0 &&
+      currentPage > res.data.lastPage
+    ) {
+      return loadExpenses(res.data.lastPage);
+    }
 
     expenseList.innerHTML = '';
     res.data.expenses.forEach((expense) => renderExpense(expense));
@@ -127,14 +148,47 @@ function showPremiumUserUI() {
     premiumMsg.textContent = 'You are a premium user now';
   }
 
-  const downloadBtn = document.getElementById('download-report-btn');
+const downloadBtn = document.getElementById('download-report-btn');
   if (downloadBtn) {
     downloadBtn.disabled = false;
     downloadBtn.style.backgroundColor = '#2e7d32';
     downloadBtn.style.opacity = '1';
     downloadBtn.style.cursor = 'pointer';
-    downloadBtn.onclick = () => {
-      alert('Download feature will be connected to the backend in the next task!');
+    downloadBtn.onclick = async () => {
+      try {
+        const res = await axios.get(
+          `${API_URL}/get-expenses?page=1&limit=1000`,
+          getAuthHeader()
+        );
+        const expenses = res.data.expenses || [];
+
+        if (expenses.length === 0) {
+          alert('No expenses to download yet.');
+          return;
+        }
+
+        const headers = ['Date', 'Amount (INR)', 'Category', 'Description'];
+        const csvLines = [headers.join(',')];
+
+        expenses.forEach((e) => {
+          const date = e.createdAt ? new Date(e.createdAt).toISOString().split('T')[0] : '';
+          const safeDesc = `"${String(e.description || '').replace(/"/g, '""')}"`;
+          csvLines.push([date, e.amount, e.category, safeDesc].join(','));
+        });
+
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'expenses.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error('Download expenses failed:', err);
+        alert('Failed to download expenses.');
+      }
     };
   }
 

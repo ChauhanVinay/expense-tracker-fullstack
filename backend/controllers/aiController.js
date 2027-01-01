@@ -64,3 +64,21 @@ exports.getSpendingInsights = async (req, res) => {
     return res.status(500).json({ message: 'Failed to generate insights' });
   }
 };
+
+// async function generateWithRetry(prompt, retries = 2, delayMs = 1500) {
+//   for (let i = 0; i <= retries; i++) {
+//     try {
+//       return await ai.models.generateContent({
+//         model: 'gemini-3.5-flash-lite',
+//         contents: prompt,
+//       });
+//     } catch (err) {
+//       const isTemporary = err.status === 503 || err.status === 429;
+//       if (isTemporary && i < retries) {
+//         await new Promise((resolve) => setTimeout(resolve, delayMs));
+//         continue;
+//       }
+//       throw err;
+//     }
+//   }
+// }
